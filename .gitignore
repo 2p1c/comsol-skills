@@ -24,9 +24,11 @@ package-lock.json
 .claude/
 .claude-plugin/*
 !.claude-plugin/marketplace.json
+!.claude-plugin/plugin.json
 
 # OS
 Thumbs.db
 .DS_Store
 CLAUDE.md
 _pre_solve_*.mph
+ultra2thin/

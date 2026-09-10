@@ -1,12 +1,14 @@
 {
   "name": "@2p1c/comsol-ai",
-  "version": "1.2.0",
-  "description": "Claude Code skill for COMSOL Multiphysics automation via mph + Java API. Programmatic model creation, parametric/time-domain/frequency studies, and data export. All API patterns verified against COMSOL 6.2.",
+  "version": "1.4.0",
+  "description": "Agent skill for COMSOL Multiphysics automation via mph + Java API. Programmatic model creation, parametric/time-domain/frequency studies, and data export. All API patterns verified against COMSOL 6.2.",
   "keywords": [
     "comsol",
     "multiphysics",
     "simulation",
     "claude-code",
+    "cursor",
+    "codex",
     "skill",
     "mph",
     "laser-ultrasound",
@@ -14,10 +16,10 @@
     "automation",
     "guided-waves"
   ],
-  "homepage": "https://github.com/2p1c/comsol_ai",
+  "homepage": "https://github.com/2p1c/comsol-skills",
   "repository": {
     "type": "git",
-    "url": "git@github.com:2p1c/comsol_ai.git"
+    "url": "git@github.com:2p1c/comsol-skills.git"
   },
   "license": "MIT",
   "author": "2p1c",
@@ -25,11 +27,14 @@
     "skills/",
     "examples/",
     "requirements.txt",
-    "scripts/"
+    "scripts/",
+    "LICENSE"
   ],
   "scripts": {
     "postinstall": "node scripts/install-skill.js",
-    "test": "python examples/laser_ultrasound_model.py --help"
+    "install-skill": "node scripts/install-skill.js",
+    "check-update": "node skills/comsol/scripts/check-update.js",
+    "test": "node scripts/check-version-sync.js && node scripts/test-install-and-update.js"
   },
   "engines": {
     "node": ">=16.0.0"

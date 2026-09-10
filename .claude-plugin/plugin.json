@@ -1,0 +1,5 @@
+{
+  "name": "comsol",
+  "description": "COMSOL Multiphysics automation via the mph Python library and COMSOL Java API. Model creation, physics, meshing, studies, and result extraction for COMSOL 6.0–6.3.",
+  "version": "1.4.0"
+}

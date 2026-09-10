@@ -4,32 +4,60 @@
 
 COMSOL Multiphysics automation skills — programmatic simulation via Python.
 
-> **Version**: 1.3.0
+Works with Cursor, Claude Code, Codex, Pi, DeepSeek Harness, and any client that reads Agent Skills (`SKILL.md`).
+
+> **Version**: 1.4.0
 
 ## Install
 
-### Claude Code (`/plugin`)
+Pick one. All of them copy `skills/comsol` into agent skill directories; none overwrite an existing copy unless you set `FORCE_INSTALL=1`.
+
+### Shared directory (Cursor, Codex, Pi, DeepSeek, …)
 
 ```bash
-# Register the marketplace (one time)
-/plugin marketplace add 2p1c/comsol_ai
-
-# Install the skill
-/plugin install comsol@comsol-skills
+git clone https://github.com/2p1c/comsol-skills.git
+cd comsol-skills
+node scripts/install-skill.js
 ```
 
-### Other AI agents (`npm`)
+This always installs to `~/.agents/skills/comsol`. If Claude Code / Cursor / Codex / Pi / DeepSeek Harness is already on the machine, it also copies into that agent's native global skills folder.
+
+Or copy by hand:
+
+```bash
+cp -r skills/comsol ~/.agents/skills/comsol
+```
+
+### npm
 
 ```bash
 npm install @2p1c/comsol-ai
 ```
 
-The postinstall script automatically registers the skill to `~/.claude/skills/comsol/`.
-If your agent loads skills from a different directory, copy manually:
+The postinstall script runs the same installer. To refresh an older copy:
 
 ```bash
-cp -r node_modules/@2p1c/comsol-ai/skills/comsol ~/.your-agent/skills/comsol
+FORCE_INSTALL=1 npm install @2p1c/comsol-ai@latest
 ```
+
+### Claude Code (`/plugin`)
+
+```bash
+/plugin marketplace add 2p1c/comsol-skills
+/plugin install comsol@comsol-skills
+```
+
+Enable marketplace auto-update if you want Claude Code to notice new plugin versions. This skill still only **notifies** when a copy already exists under `~/.claude/skills/comsol`; it does not overwrite it.
+
+### Other agents (`npx skills`)
+
+```bash
+npx skills add 2p1c/comsol-skills -g
+```
+
+## Updates
+
+Installed copies are never overwritten automatically. On the first COMSOL task in a session, the skill runs `node scripts/check-update.js` from the skill directory, which compares the local `VERSION` with GitHub and prints upgrade commands when a newer version exists. `npm install` does the same check.
 
 ## What's included
 
@@ -45,19 +73,27 @@ cp -r node_modules/@2p1c/comsol-ai/skills/comsol ~/.your-agent/skills/comsol
 ## Repository structure
 
 ```
-skills/comsol/                  # The Claude Code skill
+skills/comsol/                  # The Agent Skill
+├── VERSION                     # Single source of truth for the skill version
 ├── SKILL.md                    # Skill instructions & API patterns
-├── scripts/                    # Bundled utility scripts
+├── scripts/                    # Bundled utility scripts (includes check-update.js)
 └── references/                 # API reference, debugging log, examples
 examples/                       # Runnable example: laser ultrasound
-├── laser_ultrasound_model.py   # Build & solve simulation
-├── plot_results.py             # Visualize results
-└── requirements.txt            # Example dependencies
+ultra2thin/                     # Experimental 2D terraced-plate example
 .claude-plugin/
-└── marketplace.json            # Plugin registry manifest
+├── marketplace.json            # Plugin registry manifest
+└── plugin.json                 # Plugin version for Claude Code updates
 ```
 
 ## Changelog
+
+### v1.4.0 (2026-09-10)
+
+- Add notify-only update check (`scripts/check-update.js`) for already-installed copies
+- Install to `~/.agents/skills` plus detected Claude Code / Cursor / Codex / Pi / DeepSeek paths
+- Unify version numbers and fix repo URLs (`2p1c/comsol-skills`)
+- Add MIT LICENSE, plugin.json, and a version-sync CI check
+- Align Chinese README, SKILL.md solve guidance, and bundled example scripts
 
 ### v1.3.0 (2026-05-12)
 

@@ -15,7 +15,7 @@ compatibility: >
   Requires COMSOL Multiphysics 6.0–6.3, mph Python library, numpy, pandas.
   Stand-alone mode only on Windows. Linux/macOS require client-server mode.
 metadata:
-  version: "1.2.0"
+  version: "1.4.0"
   comsol_version: "6.2"
 ---
 
@@ -26,6 +26,27 @@ Always prefer the **Java API bridge** (`model.java`) over mph's Python wrapper
 for physics/material/mesh/study/probe setup — the mph Python API is mainly for
 parameters, geometry, saving, and solving.
 
+## Update check
+
+On the first COMSOL-related task in a session, run from this skill directory:
+
+```bash
+node scripts/check-update.js
+```
+
+If the script is missing, fetch
+`https://raw.githubusercontent.com/2p1c/comsol-skills/master/skills/comsol/VERSION`
+and compare it with `metadata.version` in this file. If GitHub is newer, tell
+the user:
+
+```text
+FORCE_INSTALL=1 npm install @2p1c/comsol-ai@latest
+# or
+git clone https://github.com/2p1c/comsol-skills.git && cd comsol-skills && FORCE_INSTALL=1 node scripts/install-skill.js
+```
+
+Do not overwrite their installed skill files unless they ask.
+
 ## Prerequisites & auto-detection
 
 **Required**:
@@ -35,8 +56,7 @@ parameters, geometry, saving, and solving.
 
 **Auto-detection**: mph finds COMSOL automatically via Windows registry (Windows),
 default install paths, or the `comsol` command in PATH. No manual path config needed.
-`mph.discovery.backend()` returns the install root — use this to locate
-`comsolbatch` too (see Solving section below).
+`mph.discovery.backend()` returns the install root.
 
 **If COMSOL not installed**: `mph.start()` raises an error. Check:
 - Windows: `C:\Program Files\COMSOL\COMSOL6*\Multiphysics\bin\win64\comsol.exe`
@@ -287,10 +307,10 @@ with convergence plots, real-time probe graphs, and solver log.
 - Solver fails → save .mph, open in COMSOL GUI, inspect setup
 - Probe data missing → probes unavailable via client API; use CutPoint3D evaluation
 - Progress window not showing → mph stand-alone is headless (no Swing). Use
-  comsolbatch for text progress, or open .mph in COMSOL Desktop GUI
-- SolverLog not creatable → same client-API limitation as probes. Use
-  comsolbatch's `-batchlog` flag which writes progress to a file
-- comsolbatch path errors → create output dir first, use absolute resolved paths
+  `--build-only`, then open the .mph in COMSOL Desktop
+- SolverLog not creatable → same client-API limitation as probes. Watch
+  `pymodel.solve()` stdout, or use COMSOL Desktop
+- `comsolbatch` drops solution datasets — do not use it if you need to extract results
 - ModelUtil.showProgress crashes → JVM has no Swing toolkit in stand-alone mode
 
 ## Self-improvement mechanism
@@ -313,3 +333,5 @@ are found to be version-specific.
 - `references/debugging-log.md` — accumulated debugging experience
 - `scripts/laser_ultrasound_model.py` — copy of the working simulation script
 - `scripts/plot_results.py` — visualization script
+- `scripts/animate_results.py` — wave-field animation from a solved .mph
+- `scripts/check-update.js` — compare local VERSION with GitHub (notify only)
