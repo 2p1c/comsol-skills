@@ -2,11 +2,11 @@
 
 [English](README.md) | [中文](README_zh.md)
 
-COMSOL Multiphysics automation skills — programmatic simulation via Python.
+COMSOL Multiphysics automation — package-free Java against an already running server. Geometry is built from a model card.
 
 Works with Cursor, Claude Code, Codex, Pi, DeepSeek Harness, and any client that reads Agent Skills (`SKILL.md`).
 
-> **Version**: 1.4.0
+> **Version**: 2.0.0
 
 ## Install
 
@@ -63,29 +63,37 @@ Installed copies are never overwritten automatically. On the first COMSOL task i
 
 | Skill | Description |
 |-------|-------------|
-| `comsol` | COMSOL model creation, physics setup, meshing, parametric/time-domain studies, and result extraction via mph + COMSOL Java API. Verified against COMSOL 6.2. |
+| `comsol` | Connect to a running COMSOL server, then build and inspect the model with package-free Java. Geometry comes from a model card. Verified against COMSOL 6.2. |
 
 ## Prerequisites
 
-- COMSOL Multiphysics 6.0–6.3
-- Python 3.x with `mph`, `numpy`, `pandas`
+- COMSOL Multiphysics 6.2 or newer
+- An `mphserver` already listening on this computer. The skill does not start COMSOL and does not install a Python package.
 
 ## Repository structure
 
 ```
 skills/comsol/                  # The Agent Skill
 ├── VERSION                     # Single source of truth for the skill version
-├── SKILL.md                    # Skill instructions & API patterns
-├── scripts/                    # Bundled utility scripts (includes check-update.js)
-└── references/                 # API reference, debugging log, examples
-examples/                       # Runnable example: laser ultrasound
-ultra2thin/                     # Experimental 2D terraced-plate example
+├── SKILL.md                    # Skill instructions
+├── model-card.md               # Model-card rules and the blank card
+├── examples/layer-stack.md     # One filled card
+└── scripts/
+    ├── run-java.sh             # comsol compile + bundled JRE
+    └── check-update.js
 .claude-plugin/
 ├── marketplace.json            # Plugin registry manifest
 └── plugin.json                 # Plugin version for Claude Code updates
 ```
 
 ## Changelog
+
+### v2.0.0 (2026-11-24)
+
+- Replace the mph Python skill with a client-server Java skill
+- Add the model card: the agent builds only the fields written on the card
+- Add `scripts/run-java.sh`, which compiles with `comsol compile` and runs on the bundled JRE
+- Remove the laser-ultrasound example and the Python dependency
 
 ### v1.4.0 (2026-09-10)
 

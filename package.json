@@ -1,7 +1,7 @@
 {
   "name": "@2p1c/comsol-ai",
-  "version": "1.4.0",
-  "description": "Agent skill for COMSOL Multiphysics automation via mph + Java API. Programmatic model creation, parametric/time-domain/frequency studies, and data export. All API patterns verified against COMSOL 6.2.",
+  "version": "2.0.0",
+  "description": "Agent skill that drives an already running COMSOL Multiphysics server with package-free Java. Geometry is built from a model card. Verified against COMSOL 6.2.",
   "keywords": [
     "comsol",
     "multiphysics",
@@ -10,11 +10,11 @@
     "cursor",
     "codex",
     "skill",
-    "mph",
-    "laser-ultrasound",
+    "java",
+    "mphserver",
     "finite-element",
     "automation",
-    "guided-waves"
+    "model-card"
   ],
   "homepage": "https://github.com/2p1c/comsol-skills",
   "repository": {
@@ -25,8 +25,6 @@
   "author": "2p1c",
   "files": [
     "skills/",
-    "examples/",
-    "requirements.txt",
     "scripts/",
     "LICENSE"
   ],

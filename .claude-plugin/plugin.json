@@ -1,5 +1,5 @@
 {
   "name": "comsol",
-  "description": "COMSOL Multiphysics automation via the mph Python library and COMSOL Java API. Model creation, physics, meshing, studies, and result extraction for COMSOL 6.0–6.3.",
-  "version": "1.4.0"
+  "description": "Drive an already running COMSOL Multiphysics server with package-free Java. Build geometry from a model card. COMSOL 6.2 and newer.",
+  "version": "2.0.0"
 }

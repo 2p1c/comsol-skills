@@ -5,14 +5,14 @@
     "email": "akidforseven@gmail.com"
   },
   "metadata": {
-    "description": "COMSOL Multiphysics automation skills for laser-ultrasound simulation and beyond",
-    "version": "1.4.0"
+    "description": "COMSOL Multiphysics client-server skill. Package-free Java against a running mphserver, with geometry built from a model card.",
+    "version": "2.0.0"
   },
   "plugins": [
     {
       "name": "comsol",
-      "description": "General-purpose COMSOL Multiphysics automation via the mph Python library and COMSOL Java API. Covers model creation, physics setup, meshing, studies, and result extraction for COMSOL 6.0–6.3",
-      "version": "1.4.0",
+      "description": "Drive an already running COMSOL Multiphysics server with package-free Java. Build geometry from a model card. COMSOL 6.2 and newer.",
+      "version": "2.0.0",
       "source": "./",
       "strict": false,
       "skills": [

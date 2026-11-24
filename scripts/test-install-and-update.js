@@ -26,6 +26,7 @@ function run(script, env) {
   return (result.stdout || '') + (result.stderr || '');
 }
 
+const sourceVersion = fs.readFileSync(path.join(root, 'skills', 'comsol', 'VERSION'), 'utf8').trim();
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'comsol-skill-test-'));
 const localVer = path.join(tmp, 'local-VERSION');
 const remoteVer = path.join(tmp, 'remote-VERSION');
@@ -80,7 +81,7 @@ out = run(installSkill, {
   COMSOL_SKILL_SKIP_REMOTE_CHECK: '1',
   FORCE_INSTALL: '1',
 });
-if (fs.readFileSync(path.join(shared, 'VERSION'), 'utf8').trim() !== '1.4.0') {
+if (fs.readFileSync(path.join(shared, 'VERSION'), 'utf8').trim() !== sourceVersion) {
   fail('FORCE_INSTALL did not overwrite VERSION\n' + out);
 }
 

@@ -2,11 +2,11 @@
 
 [English](README.md) | [中文](README_zh.md)
 
-COMSOL Multiphysics 自动化技能——通过 Python 程序化建模与仿真。
+COMSOL Multiphysics 自动化技能——用无依赖的 Java 连接已经启动的服务。几何按模型卡片来建。
 
 适用于 Cursor、Claude Code、Codex、Pi、DeepSeek Harness，以及任何读取 Agent Skills（`SKILL.md`）的客户端。
 
-> **版本**: 1.4.0
+> **版本**: 2.0.0
 
 ## 安装
 
@@ -63,29 +63,37 @@ npx skills add 2p1c/comsol-skills -g
 
 | 技能 | 说明 |
 |-------|-------------|
-| `comsol` | COMSOL 建模、物理场设置、网格划分、参数化/时域研究、结果提取。基于 mph + COMSOL Java API，已通过 COMSOL 6.2 实机验证。 |
+| `comsol` | 连接已经启动的 COMSOL 服务，用无依赖的 Java 建模和查看。几何来自模型卡片。已在 COMSOL 6.2 上验证。 |
 
 ## 环境要求
 
-- COMSOL Multiphysics 6.0–6.3
-- Python 3.x + `mph`、`numpy`、`pandas`
+- COMSOL Multiphysics 6.2 或更新版本
+- 本机已经在监听的 `mphserver`。这个技能不负责启动 COMSOL，也不安装 Python 包。
 
 ## 仓库结构
 
 ```
-skills/comsol/          # 技能目录
-├── VERSION             # 版本号唯一来源
-├── SKILL.md            # 技能说明
-├── scripts/            # 仿真脚本（含 check-update.js）
-├── references/         # API 参考、调试日志、示例
-examples/               # 可运行的激光超声示例
-ultra2thin/             # 实验性 2D 台阶板示例
+skills/comsol/                  # 技能目录
+├── VERSION                     # 版本号唯一来源
+├── SKILL.md                    # 技能说明
+├── model-card.md               # 模型卡片的规则和空白格式
+├── examples/layer-stack.md     # 填好的一份卡片
+└── scripts/
+    ├── run-java.sh             # comsol compile + 自带 JRE
+    └── check-update.js
 .claude-plugin/
-├── marketplace.json    # 插件市场清单
-└── plugin.json         # Claude Code 插件版本
+├── marketplace.json            # 插件市场清单
+└── plugin.json                 # Claude Code 插件版本
 ```
 
 ## 更新日志
+
+### v2.0.0 (2026-11-24)
+
+- 用客户端-服务端的 Java 技能替换原来的 mph Python 技能
+- 增加模型卡片：Agent 只建卡片上写了的内容
+- 增加 `scripts/run-java.sh`，用 `comsol compile` 编译，用自带的 JRE 运行
+- 去掉激光超声示例和 Python 依赖
 
 ### v1.4.0 (2026-09-10)
 
