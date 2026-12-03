@@ -1,0 +1,45 @@
+name: release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Verify tag matches VERSION
+        run: |
+          TAG_VER="${GITHUB_REF_NAME#v}"
+          SKILL_VER="$(tr -d '[:space:]' < skills/comsol/VERSION)"
+          if [ "$TAG_VER" != "$SKILL_VER" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match skills/comsol/VERSION ($SKILL_VER)" >&2
+            exit 1
+          fi
+
+      - name: Run checks and tests
+        run: npm test
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            --title "$GITHUB_REF_NAME" \
+            --generate-notes
+
+      - name: Publish to npm (if NPM_TOKEN is configured)
+        if: ${{ secrets.NPM_TOKEN != '' }}
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish --access public

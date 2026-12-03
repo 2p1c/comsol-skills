@@ -1,15 +1,7 @@
-# COMSOL model files (large binary)
+# COMSOL model files and run artifacts
 *.mph
-
-# Output data
+comsol-api-runs/
 output/
-
-# Python
-__pycache__/
-*.pyc
-*.pyo
-.venv/
-venv/
 
 # IDE
 .vscode/
@@ -30,5 +22,3 @@ package-lock.json
 Thumbs.db
 .DS_Store
 CLAUDE.md
-_pre_solve_*.mph
-ultra2thin/

@@ -2,21 +2,34 @@
 'use strict';
 
 /**
- * Compare the installed skill VERSION with the copy on GitHub.
- * Never modifies files. Always exits 0 so npm postinstall cannot fail.
+ * Compare the installed skill VERSION with the latest published version.
+ * Never modifies skill files. Always exits 0 so npm postinstall and run-java.sh
+ * cannot fail.
+ *
+ * Flags:
+ *   --cached   Use a 24h local cache; stay silent when up to date or offline.
+ *   --json     Print machine-readable JSON status.
  *
  * Env:
- *   COMSOL_SKILL_VERSION_FILE  local VERSION path
- *   COMSOL_SKILL_UPDATE_URL    remote VERSION URL or local file path
+ *   COMSOL_SKILL_VERSION_FILE      Local VERSION path override
+ *   COMSOL_SKILL_UPDATE_URL        Remote VERSION URL or local file path override
+ *   COMSOL_SKILL_NO_UPDATE_CHECK   Set to "1" to disable --cached checks
+ *   COMSOL_SKILL_CACHE_FILE        Custom cache JSON path
+ *   COMSOL_SKILL_CACHE_TTL_MS      Cache TTL in milliseconds (default 24h)
  */
 
-const fs = require('fs');
 const path = require('path');
-const http = require('http');
-const https = require('https');
-
-const DEFAULT_REMOTE =
-  'https://raw.githubusercontent.com/2p1c/comsol-skills/master/skills/comsol/VERSION';
+const {
+  REMOTE_VERSION_SOURCES,
+  readVersion,
+  parseVersion,
+  compareVersions,
+  findInstalledCopies,
+  httpGetText,
+  readUpdateCache,
+  writeUpdateCache,
+  upgradeHint,
+} = require('./lib/common');
 
 function skillRoot() {
   return path.resolve(__dirname, '..');
@@ -26,102 +39,163 @@ function versionPath() {
   return process.env.COMSOL_SKILL_VERSION_FILE || path.join(skillRoot(), 'VERSION');
 }
 
-function readVersion(file) {
-  try {
-    const v = fs.readFileSync(file, 'utf8').trim().split(/\s+/)[0];
-    return v || null;
-  } catch {
-    return null;
-  }
-}
-
-function parseVersion(v) {
-  if (!v) return null;
-  const m = String(v).replace(/^v/i, '').match(/^(\d+)\.(\d+)\.(\d+)/);
-  if (!m) return null;
-  return [Number(m[1]), Number(m[2]), Number(m[3])];
-}
-
-function compareVersions(a, b) {
-  const pa = parseVersion(a);
-  const pb = parseVersion(b);
-  if (!pa || !pb) return 0;
-  for (let i = 0; i < 3; i++) {
-    if (pa[i] < pb[i]) return -1;
-    if (pa[i] > pb[i]) return 1;
-  }
-  return 0;
-}
-
-function loadRemote(url, timeoutMs) {
-  return new Promise((resolve, reject) => {
-    if (!/^https?:\/\//i.test(url)) {
-      try {
-        resolve(readVersion(url) || '');
-      } catch (err) {
-        reject(err);
-      }
-      return;
+async function loadFromSource(source, timeoutMs) {
+  if (!/^https?:\/\//i.test(source.url)) {
+    const ver = readVersion(source.url);
+    if (!ver) {
+      throw new Error('unable to read version from ' + source.url);
     }
-    const lib = url.startsWith('https') ? https : http;
-    const req = lib.get(
-      url,
-      { headers: { 'User-Agent': 'comsol-ai-update-check' } },
-      (res) => {
-        if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
-          loadRemote(res.headers.location, timeoutMs).then(resolve, reject);
-          return;
-        }
-        if (res.statusCode !== 200) {
-          res.resume();
-          reject(new Error('HTTP ' + res.statusCode));
-          return;
-        }
-        let data = '';
-        res.setEncoding('utf8');
-        res.on('data', (c) => {
-          data += c;
-        });
-        res.on('end', () => resolve(data.trim().split(/\s+/)[0]));
+    return ver;
+  }
+
+  const body = await httpGetText(source.url, timeoutMs);
+  if (source.type === 'npm-json') {
+    const parsed = JSON.parse(body);
+    if (!parsed || !parsed.version) {
+      throw new Error('missing version field in npm response');
+    }
+    return String(parsed.version).trim();
+  }
+  const ver = body.trim().split(/\s+/)[0];
+  if (!parseVersion(ver)) {
+    throw new Error('invalid version payload');
+  }
+  return ver;
+}
+
+async function fetchRemoteVersion(timeoutMs) {
+  const timeout = typeof timeoutMs === 'number' ? timeoutMs : 3000;
+  const customUrl = process.env.COMSOL_SKILL_UPDATE_URL;
+
+  if (customUrl) {
+    const version = await loadFromSource({ name: 'custom', url: customUrl, type: 'text' }, timeout);
+    return { remote: version, source: 'custom' };
+  }
+
+  let lastErr = null;
+  for (const source of REMOTE_VERSION_SOURCES) {
+    try {
+      const version = await loadFromSource(source, timeout);
+      if (parseVersion(version)) {
+        return { remote: version, source: source.name };
       }
-    );
-    req.setTimeout(timeoutMs, () => req.destroy(new Error('timeout')));
-    req.on('error', reject);
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr || new Error('all update sources failed');
+}
+
+function findStaleSiblings(referenceVersion) {
+  if (process.env.COMSOL_SKILL_VERSION_FILE || !referenceVersion) {
+    return [];
+  }
+  const currentRoot = path.resolve(skillRoot());
+  return findInstalledCopies().filter((copy) => {
+    if (copy.dir === currentRoot) {
+      return false;
+    }
+    return !copy.version || compareVersions(copy.version, referenceVersion) < 0;
   });
 }
 
-function upgradeHint() {
-  return [
-    'Upgrade (will not overwrite existing files unless FORCE_INSTALL=1):',
-    '  npm:         FORCE_INSTALL=1 npm install @2p1c/comsol-ai@latest',
-    '  git:         git pull && FORCE_INSTALL=1 node scripts/install-skill.js',
-    '  skills CLI:  npx skills add 2p1c/comsol-skills -g',
-    '  Claude Code: /plugin marketplace update',
-    '  manual:      cp -r skills/comsol ~/.agents/skills/comsol',
-  ].join('\n');
-}
+async function checkUpdate(options) {
+  const opts = options || {};
+  const cachedMode = Boolean(opts.cached);
+  const jsonMode = Boolean(opts.json);
+  const quiet = Boolean(opts.quiet || cachedMode || jsonMode);
 
-async function checkUpdate() {
+  if (cachedMode && process.env.COMSOL_SKILL_NO_UPDATE_CHECK === '1') {
+    return { status: 'disabled' };
+  }
+
   const local = readVersion(versionPath());
   if (!local) {
-    console.log('[comsol-ai] update check skipped (no local VERSION)');
+    if (!quiet) {
+      console.log('[comsol-ai] update check skipped (no local VERSION)');
+    }
     return { status: 'skip' };
   }
-  const url = process.env.COMSOL_SKILL_UPDATE_URL || DEFAULT_REMOTE;
-  let remote;
-  try {
-    remote = await loadRemote(url, 3000);
-  } catch (err) {
-    console.log('[comsol-ai] update check skipped (' + err.message + ')');
-    return { status: 'skip', local };
+
+  let remote = null;
+  let source = null;
+  let fromCache = false;
+
+  if (cachedMode) {
+    const cached = readUpdateCache();
+    if (cached && parseVersion(cached.remote)) {
+      remote = cached.remote;
+      source = cached.source || 'cache';
+      fromCache = true;
+    }
   }
-  if (compareVersions(local, remote) < 0) {
+
+  if (!remote) {
+    try {
+      const fetched = await fetchRemoteVersion(3000);
+      remote = fetched.remote;
+      source = fetched.source;
+      if (!process.env.COMSOL_SKILL_UPDATE_URL || process.env.COMSOL_SKILL_CACHE_FILE) {
+        writeUpdateCache({ remote, source });
+      }
+    } catch (err) {
+      if (!quiet) {
+        console.log('[comsol-ai] update check skipped (' + err.message + ')');
+      }
+      return { status: 'skip', local, error: err.message };
+    }
+  }
+
+  const targetVersion = compareVersions(local, remote) < 0 ? remote : local;
+  const staleCopies = findStaleSiblings(targetVersion);
+  const isOutdated = compareVersions(local, remote) < 0;
+
+  if (jsonMode) {
+    const result = {
+      status: isOutdated ? 'outdated' : staleCopies.length > 0 ? 'stale-siblings' : 'ok',
+      local,
+      remote,
+      source,
+      cached: fromCache,
+      staleCopies,
+    };
+    console.log(JSON.stringify(result, null, 2));
+    return result;
+  }
+
+  if (isOutdated) {
     console.log('[comsol-ai] a newer version is available: ' + local + ' → ' + remote);
     console.log(upgradeHint());
-    return { status: 'outdated', local, remote };
+  } else if (!cachedMode) {
+    console.log('[comsol-ai] skill is up to date (' + local + ')');
   }
-  console.log('[comsol-ai] skill is up to date (' + local + ')');
-  return { status: 'ok', local, remote };
+
+  if (staleCopies.length > 0) {
+    console.log('[comsol-ai] other installed copies are behind ' + targetVersion + ':');
+    for (const copy of staleCopies) {
+      console.log('  - ' + copy.name + ': ' + (copy.version || 'unknown') + ' at ' + copy.dir);
+    }
+    if (!isOutdated) {
+      console.log('  Run `node scripts/update-skill.js --all` from the skill directory to sync all copies.');
+    }
+  }
+
+  return {
+    status: isOutdated ? 'outdated' : staleCopies.length > 0 ? 'stale-siblings' : 'ok',
+    local,
+    remote,
+    source,
+    cached: fromCache,
+    staleCopies,
+  };
+}
+
+function parseCliArgs(argv) {
+  const args = new Set(argv);
+  return {
+    cached: args.has('--cached'),
+    json: args.has('--json'),
+  };
 }
 
 module.exports = {
@@ -129,13 +203,15 @@ module.exports = {
   parseVersion,
   compareVersions,
   checkUpdate,
+  fetchRemoteVersion,
+  findStaleSiblings,
   versionPath,
   skillRoot,
   upgradeHint,
 };
 
 if (require.main === module) {
-  checkUpdate().then(
+  checkUpdate(parseCliArgs(process.argv.slice(2))).then(
     () => process.exit(0),
     () => process.exit(0)
   );

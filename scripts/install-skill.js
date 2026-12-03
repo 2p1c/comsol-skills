@@ -6,26 +6,30 @@
  * Also copies to an agent's native global path when that agent is detected.
  *
  * If a target already exists it is left untouched. Compare VERSION and print
- * an upgrade hint instead. Set FORCE_INSTALL=1 to overwrite.
+ * an upgrade hint instead. Pass --force or set FORCE_INSTALL=1 to overwrite.
+ * Pass --check to inspect installed targets without modifying files.
  */
 
 'use strict';
 
 const fs = require('fs');
 const path = require('path');
-const os = require('os');
 
-const SKILL_NAME = 'comsol';
-const { readVersion, compareVersions, checkUpdate, upgradeHint } = require(
+const {
+  SKILL_NAME,
+  homeDir,
+  readVersion,
+  compareVersions,
+  detectInstallTargets,
+  copyDir,
+  upgradeHint,
+} = require(path.resolve(__dirname, '..', 'skills', 'comsol', 'scripts', 'lib', 'common.js'));
+const { checkUpdate } = require(
   path.resolve(__dirname, '..', 'skills', 'comsol', 'scripts', 'check-update.js')
 );
 
-function homeDir() {
-  return process.env.COMSOL_SKILL_HOME || os.homedir();
-}
-
 function skillSource() {
-  return path.resolve(__dirname, '..', 'skills', 'comsol');
+  return path.resolve(__dirname, '..', 'skills', SKILL_NAME);
 }
 
 function sourceVersion() {
@@ -36,81 +40,15 @@ function destVersion(dst) {
   return readVersion(path.join(dst, 'VERSION'));
 }
 
-function copyDir(src, dst) {
-  fs.mkdirSync(dst, { recursive: true });
-  const entries = fs.readdirSync(src, { withFileTypes: true });
-  for (const ent of entries) {
-    const srcPath = path.join(src, ent.name);
-    const dstPath = path.join(dst, ent.name);
-    if (ent.isDirectory()) {
-      copyDir(srcPath, dstPath);
-    } else {
-      fs.copyFileSync(srcPath, dstPath);
-    }
-  }
-}
-
 function installTargets() {
-  const home = homeDir();
-  const targets = [
-    {
-      name: 'agents (shared)',
-      detect: true,
-      dir: path.join(home, '.agents', 'skills', SKILL_NAME),
-    },
-  ];
-
-  const optional = [
-    {
-      name: 'Claude Code',
-      detect: process.env.CLAUDE_CONFIG_DIR || path.join(home, '.claude'),
-      dir: path.join(
-        process.env.CLAUDE_CONFIG_DIR || path.join(home, '.claude'),
-        'skills',
-        SKILL_NAME
-      ),
-    },
-    {
-      name: 'Cursor',
-      detect: path.join(home, '.cursor'),
-      dir: path.join(home, '.cursor', 'skills', SKILL_NAME),
-    },
-    {
-      name: 'Codex',
-      detect: process.env.CODEX_HOME || path.join(home, '.codex'),
-      dir: path.join(
-        process.env.CODEX_HOME || path.join(home, '.codex'),
-        'skills',
-        SKILL_NAME
-      ),
-    },
-    {
-      name: 'Pi',
-      detect: path.join(home, '.pi', 'agent'),
-      dir: path.join(home, '.pi', 'agent', 'skills', SKILL_NAME),
-    },
-    {
-      name: 'DeepSeek Harness',
-      detect: process.env.DSH_HOME || path.join(home, '.dsh'),
-      dir: path.join(
-        process.env.DSH_HOME || path.join(home, '.dsh'),
-        'skills',
-        SKILL_NAME
-      ),
-    },
-  ];
-
-  for (const t of optional) {
-    if (t.detect === true || fs.existsSync(t.detect)) {
-      targets.push(t);
-    }
-  }
-  return targets;
+  return detectInstallTargets(homeDir());
 }
 
-function installOne(src, pkgVer, target) {
+function installOne(src, pkgVer, target, options) {
+  const opts = options || {};
   const dst = target.dir;
-  const force = process.env.FORCE_INSTALL === '1';
+  const force = Boolean(opts.force || process.env.FORCE_INSTALL === '1');
+  const checkOnly = Boolean(opts.checkOnly);
 
   if (fs.existsSync(dst) && !force) {
     const have = destVersion(dst);
@@ -127,8 +65,9 @@ function installOne(src, pkgVer, target) {
           pkgVer +
           ') — skipping overwrite'
       );
-      console.log(upgradeHint());
-    } else if (have && pkgVer && cmp > 0) {
+      return { status: 'outdated', target, have, pkgVer };
+    }
+    if (have && pkgVer && cmp > 0) {
       console.log(
         '[comsol-ai] ' +
           target.name +
@@ -139,29 +78,45 @@ function installOne(src, pkgVer, target) {
           ' — leaving ' +
           dst
       );
-    } else {
-      console.log(
-        '[comsol-ai] ' +
-          target.name +
-          ': already present at ' +
-          dst +
-          (have ? ' (' + have + ')' : '') +
-          ' — skipping (set FORCE_INSTALL=1 to overwrite)'
-      );
+      return { status: 'newer', target, have, pkgVer };
     }
-    return;
+    console.log(
+      '[comsol-ai] ' +
+        target.name +
+        ': already present at ' +
+        dst +
+        (have ? ' (' + have + ')' : '') +
+        ' — skipping (pass --force or set FORCE_INSTALL=1 to overwrite)'
+    );
+    return { status: 'current', target, have, pkgVer };
+  }
+
+  if (checkOnly) {
+    const action = fs.existsSync(dst) ? 'would overwrite' : 'not installed';
+    console.log('[comsol-ai] ' + target.name + ': ' + action + ' (' + dst + ')');
+    return { status: 'pending', target, pkgVer };
   }
 
   if (fs.existsSync(dst) && force) {
-    console.log('[comsol-ai] FORCE_INSTALL=1 — overwriting ' + dst);
+    console.log('[comsol-ai] overwriting ' + dst);
     fs.rmSync(dst, { recursive: true, force: true });
   }
 
   copyDir(src, dst);
   console.log('[comsol-ai] ' + target.name + ': installed ' + (pkgVer || '') + ' → ' + dst);
+  return { status: 'installed', target, pkgVer };
 }
 
-async function main() {
+function parseCliArgs(argv) {
+  const args = new Set(argv);
+  return {
+    force: args.has('--force') || args.has('-f'),
+    checkOnly: args.has('--check'),
+  };
+}
+
+async function main(argv) {
+  const opts = parseCliArgs(argv || process.argv.slice(2));
   const src = skillSource();
   if (!fs.existsSync(src)) {
     console.warn('[comsol-ai] Skill source not found at ' + src + ' — skipping install.');
@@ -169,12 +124,20 @@ async function main() {
   }
 
   const pkgVer = sourceVersion();
+  let sawOutdated = false;
   for (const target of installTargets()) {
     try {
-      installOne(src, pkgVer, target);
+      const res = installOne(src, pkgVer, target, opts);
+      if (res && res.status === 'outdated') {
+        sawOutdated = true;
+      }
     } catch (err) {
       console.warn('[comsol-ai] ' + target.name + ': install skipped (' + err.message + ')');
     }
+  }
+
+  if (sawOutdated) {
+    console.log(upgradeHint());
   }
 
   if (process.env.COMSOL_SKILL_SKIP_REMOTE_CHECK !== '1') {
@@ -182,7 +145,7 @@ async function main() {
   }
 }
 
-module.exports = { installTargets, installOne, skillSource, homeDir };
+module.exports = { installTargets, installOne, skillSource, homeDir, parseCliArgs };
 
 if (require.main === module) {
   main().then(

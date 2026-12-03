@@ -3,9 +3,11 @@
 # against an already running COMSOL Multiphysics server.
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
 usage() {
   echo "usage: run-java.sh <File.java>" >&2
-  echo "optional env: COMSOL_ROOT COMSOL_HOST COMSOL_PORT COMSOL_USER COMSOL_PASSWORD COMSOL_API_RUNS" >&2
+  echo "optional env: COMSOL_ROOT COMSOL_HOST COMSOL_PORT COMSOL_USER COMSOL_PASSWORD COMSOL_API_RUNS COMSOL_SKILL_NO_UPDATE_CHECK" >&2
   exit 1
 }
 
@@ -15,10 +17,21 @@ usage() {
 SRC="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
 CLASS="$(basename "$SRC" .java)"
 [[ "$CLASS" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || { echo "class name must be a Java identifier: $CLASS" >&2; exit 1; }
-grep -q "public class ${CLASS}\\b" "$SRC" || { echo "public class ${CLASS} not found in $SRC" >&2; exit 1; }
+grep -Eq "(^|[^A-Za-z0-9_])public[[:space:]]+class[[:space:]]+${CLASS}([^A-Za-z0-9_]|$)" "$SRC" || {
+  echo "public class ${CLASS} not found in $SRC" >&2
+  exit 1
+}
 if grep -Eq '^[[:space:]]*package[[:space:]]+' "$SRC"; then
   echo "package declarations are not allowed" >&2
   exit 1
+fi
+
+# Notify once per 24h on stderr if a newer skill version is published.
+# Never blocks offline use and never alters exit status or stdout.log.
+if [[ "${COMSOL_SKILL_NO_UPDATE_CHECK:-0}" != "1" ]] \
+  && command -v node >/dev/null 2>&1 \
+  && [[ -f "$SCRIPT_DIR/check-update.js" ]]; then
+  node "$SCRIPT_DIR/check-update.js" --cached >&2 || true
 fi
 
 detect_root() {
@@ -58,6 +71,13 @@ PORT="${COMSOL_PORT:-2036}"
 RUN_ROOT="${COMSOL_API_RUNS:-$(pwd)/comsol-api-runs}"
 STAMP="$(date +%Y%m%d-%H%M%S)"
 DEST="$RUN_ROOT/${STAMP}-${CLASS}"
+if [[ -e "$DEST" ]]; then
+  n=2
+  while [[ -e "${DEST}-${n}" ]]; do
+    n=$((n + 1))
+  done
+  DEST="${DEST}-${n}"
+fi
 mkdir -p "$DEST"
 cp "$SRC" "$DEST/${CLASS}.java"
 : > "$DEST/progress.log"

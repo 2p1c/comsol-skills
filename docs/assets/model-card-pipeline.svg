@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 250" width="960" height="250" role="img" aria-label="Model-Card Build Pipeline">
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+      .h1 { font-size: 14.5px; font-weight: 700; }
+      .sub { font-size: 12px; fill: #475569; }
+      .code { font-size: 11px; font-weight: 600; }
+      .muted { font-size: 11.5px; fill: #64748b; }
+      .badge { font-size: 11px; font-weight: 700; fill: #ffffff; }
+      .layer { font-size: 10px; font-weight: 700; fill: #ffffff; }
+      .layer-d { font-size: 10px; font-weight: 700; fill: #0f172a; }
+    </style>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#64748b"/>
+    </marker>
+  </defs>
+
+  <rect x="0.5" y="0.5" width="959" height="249" rx="14" fill="#ffffff" stroke="#e2e8f0"/>
+
+  <!-- Step 1: Model Card -->
+  <rect x="28" y="34" width="198" height="156" rx="12" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5"/>
+  <circle cx="50" cy="58" r="10.5" fill="#2563eb"/>
+  <text x="50" y="62" text-anchor="middle" class="sans badge">1</text>
+  <text x="68" y="63" class="sans h1" fill="#1e3a8a">Model Card</text>
+  <text x="44" y="92" class="sans sub">YAML specification</text>
+  <text x="44" y="114" class="mono code" fill="#1e293b">parameters · stack</text>
+  <text x="44" y="132" class="mono code" fill="#1e293b">mesh · plot</text>
+  <rect x="44" y="150" width="166" height="24" rx="6" fill="#fef2f2" stroke="#fecaca"/>
+  <text x="127" y="166" text-anchor="middle" class="sans code" fill="#b91c1c">No invented values</text>
+
+  <!-- Arrow 1 -> 2 -->
+  <line x1="226" y1="112" x2="256" y2="112" stroke="#64748b" stroke-width="1.8" marker-end="url(#arr)"/>
+
+  <!-- Step 2: Geometry -->
+  <rect x="264" y="34" width="198" height="156" rx="12" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="1.5"/>
+  <circle cx="286" cy="58" r="10.5" fill="#059669"/>
+  <text x="286" y="62" text-anchor="middle" class="sans badge">2</text>
+  <text x="304" y="63" class="sans h1" fill="#065f46">Geometry</text>
+  <text x="280" y="92" class="sans sub">Set global parameters</text>
+  <text x="280" y="112" class="sans sub">Stack layers by name</text>
+  <text x="280" y="132" class="sans sub">Verify zero problems</text>
+  <rect x="280" y="150" width="166" height="24" rx="6" fill="#ffffff" stroke="#a7f3d0"/>
+  <text x="363" y="166" text-anchor="middle" class="mono code" fill="#047857">geom.run() → 0</text>
+
+  <!-- Arrow 2 -> 3 -->
+  <line x1="462" y1="112" x2="492" y2="112" stroke="#64748b" stroke-width="1.8" marker-end="url(#arr)"/>
+
+  <!-- Step 3: Mesh & Plot -->
+  <rect x="500" y="34" width="198" height="156" rx="12" fill="#fffbeb" stroke="#fcd34d" stroke-width="1.5"/>
+  <circle cx="522" cy="58" r="10.5" fill="#d97706"/>
+  <text x="522" y="62" text-anchor="middle" class="sans badge">3</text>
+  <text x="540" y="63" class="sans h1" fill="#92400e">Mesh &amp; Plot</text>
+  <text x="516" y="92" class="sans sub">FreeTri sized to thin layer</text>
+  <text x="516" y="112" class="sans sub">Surface colored by layer</text>
+  <text x="516" y="132" class="sans sub">Export PNG &amp; save model</text>
+  <rect x="516" y="150" width="166" height="24" rx="6" fill="#ffffff" stroke="#fde68a"/>
+  <text x="599" y="166" text-anchor="middle" class="mono code" fill="#b45309">Rainbow (1..N)</text>
+
+  <!-- Arrow 3 -> 4 -->
+  <line x1="698" y1="112" x2="728" y2="112" stroke="#64748b" stroke-width="1.8" marker-end="url(#arr)"/>
+
+  <!-- Step 4: Result Preview -->
+  <rect x="736" y="34" width="196" height="156" rx="12" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="1.5"/>
+  <circle cx="758" cy="58" r="10.5" fill="#7c3aed"/>
+  <text x="758" y="62" text-anchor="middle" class="sans badge">4</text>
+  <text x="776" y="63" class="sans h1" fill="#5b21b6">Output</text>
+
+  <!-- Clean 5-layer mini visual -->
+  <rect x="754" y="78" width="160" height="26" rx="3" fill="#dc2626"/>
+  <text x="834" y="95" text-anchor="middle" class="sans layer">5 · Tile</text>
+  <rect x="754" y="106" width="160" height="14" rx="2" fill="#f59e0b"/>
+  <rect x="754" y="122" width="160" height="18" rx="2" fill="#16a34a"/>
+  <text x="834" y="135" text-anchor="middle" class="sans layer">3 · SIP</text>
+  <rect x="754" y="142" width="160" height="14" rx="2" fill="#06b6d4"/>
+  <rect x="754" y="158" width="160" height="20" rx="3" fill="#2563eb"/>
+  <text x="834" y="172" text-anchor="middle" class="sans layer">1 · Al</text>
+
+  <!-- Bottom single-line note -->
+  <text x="480" y="222" text-anchor="middle" class="sans muted">One card → one Java interaction. Absent blocks are skipped; missing numbers stop and ask.</text>
+</svg>

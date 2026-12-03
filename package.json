@@ -1,6 +1,6 @@
 {
   "name": "@2p1c/comsol-ai",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Agent skill that drives an already running COMSOL Multiphysics server with package-free Java. Geometry is built from a model card. Verified against COMSOL 6.2.",
   "keywords": [
     "comsol",
@@ -17,21 +17,26 @@
     "model-card"
   ],
   "homepage": "https://github.com/2p1c/comsol-skills",
+  "bugs": {
+    "url": "https://github.com/2p1c/comsol-skills/issues"
+  },
   "repository": {
     "type": "git",
-    "url": "git@github.com:2p1c/comsol-skills.git"
+    "url": "git+https://github.com/2p1c/comsol-skills.git"
   },
   "license": "MIT",
   "author": "2p1c",
   "files": [
     "skills/",
-    "scripts/",
+    "scripts/install-skill.js",
     "LICENSE"
   ],
   "scripts": {
     "postinstall": "node scripts/install-skill.js",
     "install-skill": "node scripts/install-skill.js",
     "check-update": "node skills/comsol/scripts/check-update.js",
+    "update-skill": "node skills/comsol/scripts/update-skill.js",
+    "check:version": "node scripts/check-version-sync.js",
     "test": "node scripts/check-version-sync.js && node scripts/test-install-and-update.js"
   },
   "engines": {

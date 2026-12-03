@@ -5,14 +5,12 @@ on:
   pull_request:
 
 jobs:
-  versions-and-install:
+  verify:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - name: Check version sync
-        run: node scripts/check-version-sync.js
-      - name: Test install and update check
-        run: node scripts/test-install-and-update.js
+      - name: Verify versions, links, and skill scripts
+        run: npm test

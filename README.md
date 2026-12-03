@@ -6,11 +6,21 @@ COMSOL Multiphysics automation — package-free Java against an already running 
 
 Works with Cursor, Claude Code, Codex, Pi, DeepSeek Harness, and any client that reads Agent Skills (`SKILL.md`).
 
-> **Version**: 2.0.0
+> **Version**: 2.0.1
+
+## How it works
+
+### Client-server architecture
+
+![COMSOL AI Client-Server Working Principle](docs/assets/architecture.svg)
+
+### Model-card build pipeline
+
+![Model-Card Driven Build Pipeline](docs/assets/model-card-pipeline.svg)
 
 ## Install
 
-Pick one. All of them copy `skills/comsol` into agent skill directories; none overwrite an existing copy unless you set `FORCE_INSTALL=1`.
+Pick one. All of them copy `skills/comsol` into agent skill directories; none overwrite an existing copy unless you pass `--force` or set `FORCE_INSTALL=1`.
 
 ### Shared directory (Cursor, Codex, Pi, DeepSeek, …)
 
@@ -21,6 +31,12 @@ node scripts/install-skill.js
 ```
 
 This always installs to `~/.agents/skills/comsol`. If Claude Code / Cursor / Codex / Pi / DeepSeek Harness is already on the machine, it also copies into that agent's native global skills folder.
+
+To refresh existing copies from a git checkout (works on macOS, Linux, and Windows):
+
+```bash
+git pull && node scripts/install-skill.js --force
+```
 
 Or copy by hand:
 
@@ -57,7 +73,19 @@ npx skills add 2p1c/comsol-skills -g
 
 ## Updates
 
-Installed copies are never overwritten automatically. On the first COMSOL task in a session, the skill runs `node scripts/check-update.js` from the skill directory, which compares the local `VERSION` with GitHub and prints upgrade commands when a newer version exists. `npm install` does the same check.
+Installed copies are never overwritten automatically. Existing users are notified through multiple channels:
+
+- **Automatic cached check**: `scripts/run-java.sh` runs `node scripts/check-update.js --cached` on stderr (at most once every 24 hours; silent when up to date or offline; set `COMSOL_SKILL_NO_UPDATE_CHECK=1` to disable).
+- **Session check & fallback sources**: `node scripts/check-update.js` compares local `VERSION` against GitHub raw, falling back to jsDelivr CDN and the npm registry, and also warns if sibling copies in other agent folders are out of date.
+- **GitHub Releases**: Watch [Releases](https://github.com/2p1c/comsol-skills/releases) (or subscribe to `releases.atom`) for tagged release notifications.
+
+To update installed copies in place once notified (validates the download and rolls back on error):
+
+```bash
+node ~/.agents/skills/comsol/scripts/update-skill.js --all
+```
+
+Add `--dry-run` to preview without writing. You can also update via your original channel (`git pull && node scripts/install-skill.js --force`, `FORCE_INSTALL=1 npm install @2p1c/comsol-ai@latest`, `npx skills add 2p1c/comsol-skills -g`, or `/plugin marketplace update`).
 
 ## What's included
 
@@ -73,20 +101,47 @@ Installed copies are never overwritten automatically. On the first COMSOL task i
 ## Repository structure
 
 ```
-skills/comsol/                  # The Agent Skill
+skills/comsol/                  # The Agent Skill (self-contained)
 ├── VERSION                     # Single source of truth for the skill version
 ├── SKILL.md                    # Skill instructions
 ├── model-card.md               # Model-card rules and the blank card
 ├── examples/layer-stack.md     # One filled card
 └── scripts/
-    ├── run-java.sh             # comsol compile + bundled JRE
-    └── check-update.js
+    ├── lib/common.js           # Shared version, target, HTTP, and copy helpers
+    ├── run-java.sh             # comsol compile + bundled JRE (+ cached update notice)
+    ├── check-update.js         # Notify-only update & stale-sibling checker
+    └── update-skill.js         # Explicit opt-in updater with rollback
+scripts/
+├── install-skill.js            # Multi-agent installer (supports --force / --check)
+├── check-version-sync.js       # Version, URL, link, and shell syntax checks
+└── test-install-and-update.js  # Automated install/update test suite
 .claude-plugin/
 ├── marketplace.json            # Plugin registry manifest
 └── plugin.json                 # Plugin version for Claude Code updates
+docs/assets/
+├── architecture.svg            # Client-server working principle diagram
+└── model-card-pipeline.svg     # Model-card build pipeline diagram
 ```
 
+## Star History
+
+<a href="https://www.star-history.com/#2p1c/comsol-skills&Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=2p1c/comsol-skills&type=Date&theme=dark" />
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=2p1c/comsol-skills&type=Date" />
+    <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=2p1c/comsol-skills&type=Date" />
+  </picture>
+</a>
+
 ## Changelog
+
+### v2.0.1 (2026-12-03)
+
+- Extract shared runtime helpers into `skills/comsol/scripts/lib/common.js` and deduplicate installer/updater logic
+- Add multi-source update check fallback (GitHub raw → jsDelivr CDN → npm registry), 24h cached notifications in `run-java.sh`, and stale sibling-copy detection
+- Add explicit opt-in updater (`skills/comsol/scripts/update-skill.js`) with staged verification and automatic rollback
+- Add cross-platform `--force` / `--check` flags to `scripts/install-skill.js` and skip OS junk files during copy
+- Remove unused `ultra2thin/` directory, normalize `package.json` HTTPS repo URLs, add link/syntax checks and tag-triggered GitHub Release workflow
 
 ### v2.0.0 (2026-11-24)
 

@@ -6,13 +6,13 @@
   },
   "metadata": {
     "description": "COMSOL Multiphysics client-server skill. Package-free Java against a running mphserver, with geometry built from a model card.",
-    "version": "2.0.0"
+    "version": "2.0.1"
   },
   "plugins": [
     {
       "name": "comsol",
       "description": "Drive an already running COMSOL Multiphysics server with package-free Java. Build geometry from a model card. COMSOL 6.2 and newer.",
-      "version": "2.0.0",
+      "version": "2.0.1",
       "source": "./",
       "strict": false,
       "skills": [

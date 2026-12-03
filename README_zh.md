@@ -6,11 +6,21 @@ COMSOL Multiphysics 自动化技能——用无依赖的 Java 连接已经启动
 
 适用于 Cursor、Claude Code、Codex、Pi、DeepSeek Harness，以及任何读取 Agent Skills（`SKILL.md`）的客户端。
 
-> **版本**: 2.0.0
+> **版本**: 2.0.1
+
+## 工作原理
+
+### 客户端-服务端执行架构
+
+![COMSOL AI 客户端-服务端工作原理](docs/assets/architecture.svg)
+
+### 模型卡片驱动建模流程
+
+![模型卡片驱动建模流程](docs/assets/model-card-pipeline.svg)
 
 ## 安装
 
-任选一种即可。它们都会把 `skills/comsol` 拷到各 Agent 的 skill 目录；**已有副本不会被覆盖**，除非设置 `FORCE_INSTALL=1`。
+任选一种即可。它们都会把 `skills/comsol` 拷到各 Agent 的 skill 目录；**已有副本不会被覆盖**，除非传入 `--force` 或设置 `FORCE_INSTALL=1`。
 
 ### 通用目录（Cursor、Codex、Pi、DeepSeek 等）
 
@@ -21,6 +31,12 @@ node scripts/install-skill.js
 ```
 
 会安装到 `~/.agents/skills/comsol`。若本机已有 Claude Code / Cursor / Codex / Pi / DeepSeek Harness，还会拷到对应的原生全局 skill 目录。
+
+从 git 仓库刷新已有副本（跨 macOS / Linux / Windows 通用）：
+
+```bash
+git pull && node scripts/install-skill.js --force
+```
 
 或手动复制：
 
@@ -57,7 +73,19 @@ npx skills add 2p1c/comsol-skills -g
 
 ## 更新
 
-已安装的副本不会被自动覆盖。Agent 在本会话第一次做 COMSOL 相关任务时，会在技能目录下运行 `node scripts/check-update.js`，对比本地 `VERSION` 与 GitHub；若有新版本，会打印升级命令。`npm install` 也会做同样的检查。
+已安装的副本不会被自动覆盖。已经加载过该技能的用户可通过多种方式及时收到更新提醒：
+
+- **自动缓存提醒**：运行 `scripts/run-java.sh` 时会自动在 `stderr` 执行带 24 小时缓存的 `node scripts/check-update.js --cached`（最新版或离线时静默；可通过 `COMSOL_SKILL_NO_UPDATE_CHECK=1` 关闭）。
+- **多源检查与多副本同步提醒**：`node scripts/check-update.js` 依次检查 GitHub Raw → jsDelivr CDN → npm registry，避免单一源超时漏报，同时扫描本机其他 Agent 目录中版本落后的旧副本并提示。
+- **GitHub Releases 订阅**：在仓库开启 Watch [Releases](https://github.com/2p1c/comsol-skills/releases)（或订阅 `releases.atom`），发版即可收到通知。
+
+收到更新提示后，可直接一键就地更新所有已安装副本（先在临时目录校验完整性，失败自动回滚）：
+
+```bash
+node ~/.agents/skills/comsol/scripts/update-skill.js --all
+```
+
+加 `--dry-run` 可先预览变更而不写入。也可以按原安装方式更新（`git pull && node scripts/install-skill.js --force`、`FORCE_INSTALL=1 npm install @2p1c/comsol-ai@latest`、`npx skills add 2p1c/comsol-skills -g` 或 `/plugin marketplace update`）。
 
 ## 包含内容
 
@@ -73,20 +101,47 @@ npx skills add 2p1c/comsol-skills -g
 ## 仓库结构
 
 ```
-skills/comsol/                  # 技能目录
+skills/comsol/                  # 技能目录（自包含，无外部依赖）
 ├── VERSION                     # 版本号唯一来源
 ├── SKILL.md                    # 技能说明
 ├── model-card.md               # 模型卡片的规则和空白格式
 ├── examples/layer-stack.md     # 填好的一份卡片
 └── scripts/
-    ├── run-java.sh             # comsol compile + 自带 JRE
-    └── check-update.js
+    ├── lib/common.js           # 公共版本号、目录探测、HTTP 与复制工具
+    ├── run-java.sh             # comsol compile + 自带 JRE（附带缓存更新提醒）
+    ├── check-update.js         # 仅提示的更新检查与陈旧副本检测
+    └── update-skill.js         # 显式触发的一键更新脚本（带回滚）
+scripts/
+├── install-skill.js            # 多 Agent 安装脚本（支持 --force / --check）
+├── check-version-sync.js       # 版本同步、仓库链接与脚本语法检查
+└── test-install-and-update.js  # 安装与更新自动化测试
 .claude-plugin/
 ├── marketplace.json            # 插件市场清单
 └── plugin.json                 # Claude Code 插件版本
+docs/assets/
+├── architecture.svg            # 客户端-服务端工作原理示意图
+└── model-card-pipeline.svg     # 模型卡片驱动建模流程示意图
 ```
 
+## Star 趋势
+
+<a href="https://www.star-history.com/#2p1c/comsol-skills&Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=2p1c/comsol-skills&type=Date&theme=dark" />
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=2p1c/comsol-skills&type=Date" />
+    <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=2p1c/comsol-skills&type=Date" />
+  </picture>
+</a>
+
 ## 更新日志
+
+### v2.0.1 (2026-12-03)
+
+- 抽取技能运行时公共模块 `skills/comsol/scripts/lib/common.js`，消除安装与更新脚本间的重复代码
+- 增强更新通知：支持 GitHub Raw → jsDelivr CDN → npm 多源回退、`run-java.sh` 24 小时缓存静默提醒，以及多 Agent 目录陈旧副本检测
+- 新增显式一键更新脚本 `skills/comsol/scripts/update-skill.js`，支持 `--all` / `--dry-run` 与失败自动回滚
+- 为 `scripts/install-skill.js` 增加跨平台 `--force` / `--check` 参数，复制时自动忽略 `.DS_Store` / `Thumbs.db`
+- 清理无用的 `ultra2thin/` 目录，规范 `package.json` 的 HTTPS 仓库链接，补充文档链接校验与 tag 自动发布 Release 工作流
 
 ### v2.0.0 (2026-11-24)
 

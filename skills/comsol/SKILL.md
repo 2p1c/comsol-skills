@@ -10,7 +10,7 @@ compatibility: >
   Requires COMSOL Multiphysics 6.2 or newer and an mphserver already listening
   on the same computer. No Python package and no extra Java libraries.
 metadata:
-  version: "2.0.0"
+  version: "2.0.1"
   comsol_version: "6.2"
 ---
 
@@ -28,7 +28,9 @@ On the first COMSOL-related task in a session, run from this skill directory:
 node scripts/check-update.js
 ```
 
-If the script prints a newer version, show the user those upgrade commands. Do not overwrite an installed copy unless they ask.
+`scripts/run-java.sh` also runs a 24-hour cached check on stderr automatically (disable with `COMSOL_SKILL_NO_UPDATE_CHECK=1`).
+
+If a newer version or an outdated sibling copy is reported, tell the user and offer the printed upgrade commands (for an in-place refresh of installed copies, `node scripts/update-skill.js --all` from the skill directory). Do not overwrite any installed copy unless the user asks.
 
 ## Server
 
@@ -80,26 +82,30 @@ public class SetParameter {
     String host = args[0];
     int port = Integer.parseInt(args[1]);
     String progressPath = args[2];
-    if (args.length >= 5) {
-      ModelUtil.connect(host, port, args[3], args[4]);
-    } else {
-      ModelUtil.connect(host, port);
-    }
-    ModelUtil.showProgress(progressPath);
-    String[] tags = ModelUtil.tags();
-    if (tags.length == 0) {
-      System.out.println("NO_MODEL");
+    int exitCode = 0;
+    try {
+      if (args.length >= 5) {
+        ModelUtil.connect(host, port, args[3], args[4]);
+      } else {
+        ModelUtil.connect(host, port);
+      }
+      ModelUtil.showProgress(progressPath);
+      String[] tags = ModelUtil.tags();
+      if (tags.length == 0) {
+        System.out.println("NO_MODEL");
+        exitCode = 2;
+        return;
+      }
+      String tag = tags[0];
+      Model model = ModelUtil.model(tag);
+      System.out.println("MODEL_TAG " + tag);
+      model.param().set("agent_probe", "42");
+      String value = model.param().get("agent_probe");
+      System.out.println("PARAM agent_probe=" + value);
+    } finally {
       ModelUtil.disconnect();
-      System.exit(2);
+      System.exit(exitCode);
     }
-    String tag = tags[0];
-    Model model = ModelUtil.model(tag);
-    System.out.println("MODEL_TAG " + tag);
-    model.param().set("agent_probe", "42");
-    String value = model.param().get("agent_probe");
-    System.out.println("PARAM agent_probe=" + value);
-    ModelUtil.disconnect();
-    System.exit(0);
   }
 }
 ```
