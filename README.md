@@ -43,6 +43,12 @@ npm install @2p1c/comsol-ai
 /plugin install comsol@comsol-skills
 ```
 
+### Codex (`$skill-installer`)
+
+```text
+$skill-installer install https://github.com/2p1c/comsol-skills/tree/master/skills/comsol
+```
+
 ### `npx skills`
 
 ```bash
