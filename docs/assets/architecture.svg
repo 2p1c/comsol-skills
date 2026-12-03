@@ -55,8 +55,8 @@
   <rect x="692" y="42" width="236" height="132" rx="12" fill="#fffbeb" stroke="#fcd34d" stroke-width="1.5"/>
   <circle cx="716" cy="68" r="11" fill="#d97706"/>
   <text x="716" y="72" text-anchor="middle" class="sans badge">3</text>
-  <text x="736" y="73" class="sans h1" fill="#92400e">Running mphserver</text>
-  <text x="708" y="102" class="sans sub">Connects to live model</text>
+  <text x="736" y="73" class="sans h1" fill="#92400e">COMSOL mphserver</text>
+  <text x="708" y="102" class="sans sub">Auto-started or existing</text>
   <text x="708" y="122" class="sans sub">Builds, inspects, disconnects</text>
   <rect x="708" y="138" width="204" height="24" rx="6" fill="#ffffff" stroke="#fde68a"/>
   <text x="810" y="154" text-anchor="middle" class="mono code" fill="#b45309">*.mph  ·  *.png</text>
@@ -67,5 +67,5 @@
   <text x="318" y="230" text-anchor="middle" class="mono code" fill="#6d28d9">stdout.log · progress.log</text>
 
   <!-- Subtle right caption -->
-  <text x="710" y="230" text-anchor="middle" class="sans muted">Each run is saved in comsol-api-runs/ · Never spawns a 2nd COMSOL</text>
+  <text x="710" y="230" text-anchor="middle" class="sans muted">Logs saved in comsol-api-runs/ · Auto-starts mphserver if idle</text>
 </svg>

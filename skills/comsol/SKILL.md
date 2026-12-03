@@ -1,24 +1,25 @@
 ---
 name: comsol
 description: >
-  Compiles and runs package-free Java against an already running COMSOL
-  Multiphysics server, using the bundled comsol compile command and the
-  apiplugins classpath. Use when inspecting or modifying a live COMSOL model,
-  setting parameters, running a study, building geometry from a model card, or
-  when the user mentions mphserver, the COMSOL Java API, comsol-api, or 建模.
+  Compiles and runs package-free Java against a COMSOL Multiphysics server
+  (auto-starting and listening on mphserver when not already running), using
+  the bundled comsol compile command and the apiplugins classpath. Use when
+  inspecting or modifying a COMSOL model, setting parameters, running a study,
+  building geometry from a model card, or when the user mentions mphserver,
+  the COMSOL Java API, comsol-api, or 建模.
 compatibility: >
-  Requires COMSOL Multiphysics 6.2 or newer and an mphserver already listening
-  on the same computer. No Python package and no extra Java libraries.
+  Requires COMSOL Multiphysics 6.2 or newer on the same computer (or a remote
+  mphserver). No Python package and no extra Java libraries.
 metadata:
-  version: "2.0.1"
+  version: "2.1.0"
   comsol_version: "6.2"
 ---
 
 # COMSOL API client
 
-Inspect and modify the model that already lives on a COMSOL Multiphysics server. One interaction is one Java file: connect, read the model tag, change the model, disconnect.
+Inspect and modify the model on a COMSOL Multiphysics server (`mphserver`). One interaction is one Java file: connect, read the model tag, change the model, disconnect.
 
-Do not start a second COMSOL process. Do not call `ModelUtil.initStandalone`. Do not add Java packages or extra libraries.
+Do not spawn a duplicate COMSOL server when one is already listening. Do not call `ModelUtil.initStandalone`. Do not add Java packages or extra libraries.
 
 ## Update check
 
@@ -34,15 +35,19 @@ If a newer version or an outdated sibling copy is reported, tell the user and of
 
 ## Server
 
-The server is already running. Same computer, any COMSOL license:
+`scripts/run-java.sh` automatically checks `COMSOL_HOST:COMSOL_PORT` (`localhost:2036` by default) via `scripts/ensure-server.sh`. If no server is listening locally, it launches `comsol mphserver -port 2036 -multi on -login never` in the background and waits until the port is ready. Set `COMSOL_AUTO_START_SERVER=0` to disable auto-start.
+
+You can also manage the server directly:
 
 ```bash
-comsol mphserver -port 2036 -multi on
+bash scripts/ensure-server.sh          # start if not listening, then wait until ready
+bash scripts/ensure-server.sh status   # check whether HOST:PORT is listening
+bash scripts/ensure-server.sh stop     # stop the managed mphserver process
 ```
 
-The first launch asks for a username, a password, and a confirmation. COMSOL stores that login. A later launch can add `-login never` and will not ask again. `-multi on` keeps the server up after disconnect. `-login never` with no stored login exits with `Cannot find login information`.
+The very first time `mphserver` is used on a machine, COMSOL requires an interactive launch (`comsol mphserver -port 2036 -multi on`) to store a username and password. After that, `-login never` works automatically (`Cannot find login information` means that one-time login has not been saved yet).
 
-Default connection is `localhost:2036`. Override with `COMSOL_HOST` and `COMSOL_PORT`. When the server has a login, set both `COMSOL_USER` and `COMSOL_PASSWORD`. Set `COMSOL_ROOT` only when the install is not under `/Applications/COMSOL*/Multiphysics` or `/usr/local/comsol*/multiphysics`.
+Override the connection with `COMSOL_HOST` and `COMSOL_PORT`. When the server requires credentials, set both `COMSOL_USER` and `COMSOL_PASSWORD`. Set `COMSOL_ROOT` only when the install is not under `/Applications/COMSOL*/Multiphysics`, `/usr/local/comsol*/multiphysics`, or `$HOME/comsol*/multiphysics`.
 
 ## Run
 

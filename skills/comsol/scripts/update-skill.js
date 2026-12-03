@@ -108,12 +108,14 @@ function replaceTargetSafely(stageDir, targetDir) {
       fs.renameSync(targetDir, backupDir);
     }
     copyDir(stageDir, targetDir);
-    const runJava = path.join(targetDir, 'scripts', 'run-java.sh');
-    if (fs.existsSync(runJava)) {
-      try {
-        fs.chmodSync(runJava, 0o755);
-      } catch {
-        // Ignore on filesystems without POSIX permissions.
+    for (const sh of ['run-java.sh', 'ensure-server.sh']) {
+      const shPath = path.join(targetDir, 'scripts', sh);
+      if (fs.existsSync(shPath)) {
+        try {
+          fs.chmodSync(shPath, 0o755);
+        } catch {
+          // Ignore on filesystems without POSIX permissions.
+        }
       }
     }
     validateSkillDir(targetDir);

@@ -1,13 +1,13 @@
 #!/bin/bash
 # Compile a package-free Java file with COMSOL's bundled compiler and run it
-# against an already running COMSOL Multiphysics server.
+# against a COMSOL Multiphysics server (auto-starting mphserver if not listening).
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 usage() {
   echo "usage: run-java.sh <File.java>" >&2
-  echo "optional env: COMSOL_ROOT COMSOL_HOST COMSOL_PORT COMSOL_USER COMSOL_PASSWORD COMSOL_API_RUNS COMSOL_SKILL_NO_UPDATE_CHECK" >&2
+  echo "optional env: COMSOL_ROOT COMSOL_HOST COMSOL_PORT COMSOL_USER COMSOL_PASSWORD COMSOL_API_RUNS COMSOL_AUTO_START_SERVER COMSOL_SKILL_NO_UPDATE_CHECK" >&2
   exit 1
 }
 
@@ -69,6 +69,12 @@ esac
 HOST="${COMSOL_HOST:-localhost}"
 PORT="${COMSOL_PORT:-2036}"
 RUN_ROOT="${COMSOL_API_RUNS:-$(pwd)/comsol-api-runs}"
+
+if [[ "${COMSOL_AUTO_START_SERVER:-1}" != "0" && -f "$SCRIPT_DIR/ensure-server.sh" ]]; then
+  COMSOL_ROOT="$COMSOL_ROOT" COMSOL_HOST="$HOST" COMSOL_PORT="$PORT" COMSOL_API_RUNS="$RUN_ROOT" \
+    bash "$SCRIPT_DIR/ensure-server.sh" start
+fi
+
 STAMP="$(date +%Y%m%d-%H%M%S)"
 DEST="$RUN_ROOT/${STAMP}-${CLASS}"
 if [[ -e "$DEST" ]]; then

@@ -1,7 +1,7 @@
 {
   "name": "@2p1c/comsol-ai",
-  "version": "2.0.1",
-  "description": "Agent skill that drives an already running COMSOL Multiphysics server with package-free Java. Geometry is built from a model card. Verified against COMSOL 6.2.",
+  "version": "2.1.0",
+  "description": "Agent skill that drives COMSOL Multiphysics with package-free Java over mphserver (auto-started if not listening). Geometry is built from a model card. Verified against COMSOL 6.2.",
   "keywords": [
     "comsol",
     "multiphysics",

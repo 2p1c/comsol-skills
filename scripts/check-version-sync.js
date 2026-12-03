@@ -110,13 +110,15 @@ function checkNoJunkInSkills(dir) {
 }
 
 function checkShellSyntax() {
-  const scriptPath = path.join(root, 'skills', 'comsol', 'scripts', 'run-java.sh');
-  const res = spawnSync('bash', ['-n', scriptPath], { encoding: 'utf8' });
-  if (res.error && res.error.code === 'ENOENT') {
-    return;
-  }
-  if (res.status !== 0) {
-    throw new Error('run-java.sh syntax check failed:\n' + (res.stderr || res.stdout));
+  for (const name of ['run-java.sh', 'ensure-server.sh']) {
+    const scriptPath = path.join(root, 'skills', 'comsol', 'scripts', name);
+    const res = spawnSync('bash', ['-n', scriptPath], { encoding: 'utf8' });
+    if (res.error && res.error.code === 'ENOENT') {
+      return;
+    }
+    if (res.status !== 0) {
+      throw new Error(name + ' syntax check failed:\n' + (res.stderr || res.stdout));
+    }
   }
 }
 

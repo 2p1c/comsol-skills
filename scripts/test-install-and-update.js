@@ -2,6 +2,7 @@
 'use strict';
 
 const fs = require('fs');
+const net = require('net');
 const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
@@ -9,6 +10,7 @@ const { spawnSync } = require('child_process');
 const root = path.resolve(__dirname, '..');
 const checkUpdate = path.join(root, 'skills', 'comsol', 'scripts', 'check-update.js');
 const updateSkill = path.join(root, 'skills', 'comsol', 'scripts', 'update-skill.js');
+const ensureServer = path.join(root, 'skills', 'comsol', 'scripts', 'ensure-server.sh');
 const installSkill = path.join(root, 'scripts', 'install-skill.js');
 
 function fail(msg) {
@@ -152,6 +154,7 @@ try {
     'VERSION',
     path.join('scripts', 'check-update.js'),
     path.join('scripts', 'update-skill.js'),
+    path.join('scripts', 'ensure-server.sh'),
     path.join('scripts', 'run-java.sh'),
     path.join('scripts', 'lib', 'common.js'),
   ]) {
@@ -291,7 +294,114 @@ try {
     fail('failed update should not corrupt existing installation');
   }
 
-  console.log('[comsol-ai] install and update checks passed (16 scenarios)');
+  // 17. ensure-server.sh lifecycle: status (off) -> start -> idempotent start -> status (on) -> stop -> login error
+  if (process.platform !== 'win32') {
+    const runBash = (args, env, expectFailure) => {
+      const res = spawnSync('bash', [ensureServer, ...args], {
+        env: { ...process.env, ...env },
+        encoding: 'utf8',
+      });
+      const combined = (res.stdout || '') + (res.stderr || '');
+      if (expectFailure) {
+        if (res.status === 0) fail('ensure-server.sh unexpectedly succeeded:\n' + combined);
+        return combined;
+      }
+      if (res.status !== 0) {
+        fail('ensure-server.sh failed (' + res.status + '):\n' + combined);
+      }
+      return combined;
+    };
+
+    // Reserve an ephemeral free port, then release it for the mock mphserver.
+    const freePort = (() => {
+      const helper = spawnSync(
+        process.execPath,
+        [
+          '-e',
+          'const s=require("net").createServer();s.listen(0,"127.0.0.1",()=>{console.log(s.address().port);s.close();});',
+        ],
+        { encoding: 'utf8' }
+      );
+      return Number(helper.stdout.trim());
+    })();
+
+    const mockRoot = path.join(tmp, 'mock-comsol');
+    const mockBin = path.join(mockRoot, 'bin');
+    const mockRuns = path.join(tmp, 'server-runs');
+    const startCountFile = path.join(tmp, 'start-count.txt');
+    fs.mkdirSync(mockBin, { recursive: true });
+    fs.writeFileSync(startCountFile, '');
+
+    const mockComsol = path.join(mockBin, 'comsol');
+    fs.writeFileSync(
+      mockComsol,
+      [
+        '#!/bin/bash',
+        'echo started >> "' + startCountFile + '"',
+        'if [[ "${MOCK_FAIL_LOGIN:-0}" == "1" ]]; then',
+        '  echo "Cannot find login information" >&2',
+        '  exit 1',
+        'fi',
+        'PORT=2036',
+        'while [[ $# -gt 0 ]]; do',
+        '  if [[ "$1" == "-port" ]]; then PORT="$2"; shift 2; else shift; fi',
+        'done',
+        'exec "' +
+          process.execPath +
+          '" -e \'const net=require("net");const s=net.createServer(c=>c.end());s.listen(Number(process.argv[1]),"127.0.0.1");process.on("SIGTERM",()=>process.exit(0));\' "$PORT"',
+      ].join('\n'),
+      { mode: 0o755 }
+    );
+
+    const serverEnv = {
+      COMSOL_ROOT: mockRoot,
+      COMSOL_HOST: '127.0.0.1',
+      COMSOL_PORT: String(freePort),
+      COMSOL_API_RUNS: mockRuns,
+      COMSOL_SERVER_TIMEOUT: '10',
+    };
+
+    // Not listening yet
+    runBash(['status'], serverEnv, true);
+
+    // First-time missing login failure gives clear instructions
+    out = runBash(['start'], { ...serverEnv, MOCK_FAIL_LOGIN: '1' }, true);
+    if (!out.includes('no stored COMSOL login found')) {
+      fail('expected helpful login guidance, got:\n' + out);
+    }
+
+    // Reset start counter and launch mock server
+    fs.writeFileSync(startCountFile, '');
+    out = runBash(['start'], serverEnv);
+    if (!out.includes('started and listening')) {
+      fail('expected started and listening output, got:\n' + out);
+    }
+
+    // Status now succeeds
+    out = runBash(['status'], serverEnv);
+    if (!out.includes('listening')) {
+      fail('expected listening status, got:\n' + out);
+    }
+
+    // Second start must NOT spawn a duplicate server
+    out = runBash(['start'], serverEnv);
+    if (!out.includes('already listening')) {
+      fail('expected already listening on second start, got:\n' + out);
+    }
+    const launches = fs.readFileSync(startCountFile, 'utf8').trim().split('\n').filter(Boolean);
+    if (launches.length !== 1) {
+      fail('expected exactly 1 server launch, got ' + launches.length);
+    }
+
+    // Stop server cleanly
+    out = runBash(['stop'], serverEnv);
+    if (!out.includes('stopped mphserver')) {
+      fail('expected stopped mphserver output, got:\n' + out);
+    }
+    runBash(['status'], serverEnv, true);
+  }
+
+  console.log('[comsol-ai] install, update, and server checks passed (17 scenarios)');
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
 }
