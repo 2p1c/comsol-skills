@@ -31,6 +31,7 @@ const {
   RELEASES_URL,
   readVersion,
   compareVersions,
+  canonicalPath,
   findInstalledCopies,
   copyDir,
   httpDownloadFile,
@@ -135,7 +136,7 @@ function replaceTargetSafely(stageDir, targetDir) {
 }
 
 function resolveTargets(opts) {
-  const current = path.resolve(skillRoot());
+  const current = canonicalPath(skillRoot());
   const inGitRepo = isInsideGitRepo(current);
   const byDir = new Map();
 

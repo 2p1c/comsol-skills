@@ -115,12 +115,24 @@ function detectInstallTargets(home) {
   return knownTargets(home).filter((t) => t.detect === true || fs.existsSync(t.detect));
 }
 
+function canonicalPath(p) {
+  const resolved = path.resolve(p);
+  try {
+    return fs.realpathSync(resolved);
+  } catch {
+    return resolved;
+  }
+}
+
 function findInstalledCopies(home) {
   const seen = new Set();
   const copies = [];
   for (const target of knownTargets(home)) {
-    const resolved = path.resolve(target.dir);
-    if (seen.has(resolved) || !fs.existsSync(resolved)) {
+    if (!fs.existsSync(target.dir)) {
+      continue;
+    }
+    const resolved = canonicalPath(target.dir);
+    if (seen.has(resolved)) {
       continue;
     }
     seen.add(resolved);
@@ -295,6 +307,7 @@ module.exports = {
   compareVersions,
   knownTargets,
   detectInstallTargets,
+  canonicalPath,
   findInstalledCopies,
   copyDir,
   httpGetText,

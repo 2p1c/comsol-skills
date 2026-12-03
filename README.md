@@ -22,6 +22,14 @@ Works with Cursor, Claude Code, Codex, Pi, DeepSeek Harness, and any client that
 
 Pick one. All of them copy `skills/comsol` into agent skill directories; none overwrite an existing copy unless you pass `--force` or set `FORCE_INSTALL=1`.
 
+### Easiest: Paste into your Agent (Recommended)
+
+Copy and send this message to Cursor, Claude Code, Codex, Antigravity, Pi, or DeepSeek:
+
+```text
+Please install the COMSOL skill from https://github.com/2p1c/comsol-skills: shallow-clone it into a temporary directory (do not clone into my current workspace), run `node scripts/install-skill.js`, verify the installed VERSION with `node ~/.agents/skills/comsol/scripts/check-update.js`, and remove the temporary directory. If an existing copy is older, ask me before running with `--force`.
+```
+
 ### Shared directory (Cursor, Codex, Pi, DeepSeek, …)
 
 ```bash

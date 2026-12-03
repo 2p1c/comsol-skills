@@ -22,6 +22,14 @@ COMSOL Multiphysics 自动化技能——用无依赖的 Java 连接已经启动
 
 任选一种即可。它们都会把 `skills/comsol` 拷到各 Agent 的 skill 目录；**已有副本不会被覆盖**，除非传入 `--force` 或设置 `FORCE_INSTALL=1`。
 
+### 最简单：直接复制发给你的 Agent（推荐）
+
+直接把下面这段话发给 Cursor、Claude Code、Codex、Antigravity、Pi 或 DeepSeek：
+
+```text
+请帮我安装 https://github.com/2p1c/comsol-skills 里的 COMSOL 技能：浅克隆到一个临时目录（不要克隆到当前工作区），运行 `node scripts/install-skill.js`，再用 `node ~/.agents/skills/comsol/scripts/check-update.js` 验证安装版本，最后清理临时目录。如果本机已有旧版本副本，先告知我再决定是否加 `--force` 覆盖。
+```
+
 ### 通用目录（Cursor、Codex、Pi、DeepSeek 等）
 
 ```bash

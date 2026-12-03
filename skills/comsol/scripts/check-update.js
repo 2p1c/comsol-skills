@@ -24,6 +24,7 @@ const {
   readVersion,
   parseVersion,
   compareVersions,
+  canonicalPath,
   findInstalledCopies,
   httpGetText,
   readUpdateCache,
@@ -90,7 +91,7 @@ function findStaleSiblings(referenceVersion) {
   if (process.env.COMSOL_SKILL_VERSION_FILE || !referenceVersion) {
     return [];
   }
-  const currentRoot = path.resolve(skillRoot());
+  const currentRoot = canonicalPath(skillRoot());
   return findInstalledCopies().filter((copy) => {
     if (copy.dir === currentRoot) {
       return false;
