@@ -94,7 +94,7 @@ function checkMarkdownLinks(relFiles) {
     const stripped = content.replace(/```[\s\S]*?```/g, '');
     let match;
     while ((match = linkRe.exec(stripped)) !== null) {
-      const target = match[1].trim().split('#')[0];
+      const target = match[1].trim().split('#')[0].split('?')[0];
       if (!target || /^(https?:|mailto:|#)/i.test(target)) {
         continue;
       }
