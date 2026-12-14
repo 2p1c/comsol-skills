@@ -1,6 +1,6 @@
 # COMSOL AI
 
-[English](README.md) | [中文](README_zh.md)
+[English](README.md) | [中文](README_zh.md) | [Español](README_es.md) | [日本語](README_ja.md)
 
 COMSOL Multiphysics Agent Skill — package-free Java over `mphserver` (auto-started if not running), with geometry built from a model card.
 

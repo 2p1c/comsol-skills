@@ -60,6 +60,14 @@ function checkVersionSync() {
   const readmeZhVer = (readmeZh.match(/> \*\*版本\*\*: ([0-9.]+)/) || [])[1];
   mustMatch('README_zh.md 版本', readmeZhVer, expected);
 
+  const readmeEs = read('README_es.md');
+  const readmeEsVer = (readmeEs.match(/> \*\*Versión\*\*: ([0-9.]+)/) || [])[1];
+  mustMatch('README_es.md Versión', readmeEsVer, expected);
+
+  const readmeJa = read('README_ja.md');
+  const readmeJaVer = (readmeJa.match(/> \*\*バージョン\*\*: ([0-9.]+)/) || [])[1];
+  mustMatch('README_ja.md バージョン', readmeJaVer, expected);
+
   return { expected, pkg };
 }
 
@@ -127,6 +135,8 @@ checkPackageUrls(pkg);
 checkMarkdownLinks([
   'README.md',
   'README_zh.md',
+  'README_es.md',
+  'README_ja.md',
   'skills/comsol/SKILL.md',
   'skills/comsol/model-card.md',
   'skills/comsol/examples/layer-stack.md',

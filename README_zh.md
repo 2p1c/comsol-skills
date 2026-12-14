@@ -1,6 +1,6 @@
 # COMSOL AI
 
-[English](README.md) | [中文](README_zh.md)
+[English](README.md) | [中文](README_zh.md) | [Español](README_es.md) | [日本語](README_ja.md)
 
 COMSOL Multiphysics 自动化技能——用无依赖 Java 连接 `mphserver`（未启动时自动拉起并监听），几何按模型卡片生成。
 
