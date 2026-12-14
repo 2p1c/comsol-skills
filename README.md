@@ -12,7 +12,7 @@ Works with Cursor, Claude Code, Codex, Antigravity, Pi, DeepSeek Harness, and an
 
 ![COMSOL AI Client-Server Architecture](docs/assets/architecture.svg)
 
-![Model-Card Build Pipeline](docs/assets/model-card-pipeline.svg)
+![Model-Card Build Pipeline](docs/assets/model-card-pipeline.svg?v=2)
 
 ## Install
 

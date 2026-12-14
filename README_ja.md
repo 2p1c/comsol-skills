@@ -12,7 +12,7 @@ Cursor、Claude Code、Codex、Antigravity、Pi、DeepSeek Harness、および `
 
 ![COMSOL AI のクライアント・サーバ構成](docs/assets/architecture.svg)
 
-![モデルカードによる構築フロー](docs/assets/model-card-pipeline.svg)
+![モデルカードによる構築フロー](docs/assets/model-card-pipeline.svg?v=2)
 
 ## インストール
 

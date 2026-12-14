@@ -12,7 +12,7 @@ COMSOL Multiphysics 自动化技能——用无依赖 Java 连接 `mphserver`（
 
 ![COMSOL AI 客户端-服务端工作原理](docs/assets/architecture.svg)
 
-![模型卡片驱动建模流程](docs/assets/model-card-pipeline.svg)
+![模型卡片驱动建模流程](docs/assets/model-card-pipeline.svg?v=2)
 
 ## 安装
 
