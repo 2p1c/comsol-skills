@@ -8,12 +8,34 @@
       .code { font-size: 11px; font-weight: 600; }
       .muted { font-size: 11.5px; fill: #64748b; }
       .badge { font-size: 11px; font-weight: 700; fill: #ffffff; }
-      .layer { font-size: 10px; font-weight: 700; fill: #ffffff; }
-      .layer-d { font-size: 10px; font-weight: 700; fill: #0f172a; }
     </style>
     <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
       <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#64748b"/>
     </marker>
+    <linearGradient id="field-top" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#2563eb"/>
+      <stop offset="25%" stop-color="#06b6d4"/>
+      <stop offset="50%" stop-color="#16a34a"/>
+      <stop offset="75%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#dc2626"/>
+    </linearGradient>
+    <linearGradient id="field-front" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#1d4ed8"/>
+      <stop offset="25%" stop-color="#0891b2"/>
+      <stop offset="50%" stop-color="#15803d"/>
+      <stop offset="75%" stop-color="#d97706"/>
+      <stop offset="100%" stop-color="#b91c1c"/>
+    </linearGradient>
+    <linearGradient id="field-bar" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0%" stop-color="#2563eb"/>
+      <stop offset="25%" stop-color="#06b6d4"/>
+      <stop offset="50%" stop-color="#16a34a"/>
+      <stop offset="75%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#dc2626"/>
+    </linearGradient>
+    <clipPath id="top-face">
+      <polygon points="790,118 844,136 872,120 818,102"/>
+    </clipPath>
   </defs>
 
   <rect x="0.5" y="0.5" width="959" height="249" rx="14" fill="#ffffff" stroke="#e2e8f0"/>
@@ -66,15 +88,21 @@
   <text x="758" y="62" text-anchor="middle" class="sans badge">4</text>
   <text x="776" y="63" class="sans h1" fill="#5b21b6">Output</text>
 
-  <!-- Clean 5-layer mini visual -->
-  <rect x="754" y="78" width="160" height="26" rx="3" fill="#dc2626"/>
-  <text x="834" y="95" text-anchor="middle" class="sans layer">5 · Tile</text>
-  <rect x="754" y="106" width="160" height="14" rx="2" fill="#f59e0b"/>
-  <rect x="754" y="122" width="160" height="18" rx="2" fill="#16a34a"/>
-  <text x="834" y="135" text-anchor="middle" class="sans layer">3 · SIP</text>
-  <rect x="754" y="142" width="160" height="14" rx="2" fill="#06b6d4"/>
-  <rect x="754" y="158" width="160" height="20" rx="3" fill="#2563eb"/>
-  <text x="834" y="172" text-anchor="middle" class="sans layer">1 · Al</text>
+  <!-- Generic 3D model with a field map (not a specific geometry) -->
+  <ellipse cx="834" cy="170" rx="50" ry="7" fill="#ddd6fe" opacity="0.75"/>
+  <polygon points="844,136 872,120 872,150 844,166" fill="#6d28d9" stroke="#5b21b6" stroke-width="0.6"/>
+  <polygon points="790,118 844,136 844,166 790,148" fill="url(#field-front)" stroke="#5b21b6" stroke-width="0.6"/>
+  <polygon points="790,118 844,136 872,120 818,102" fill="url(#field-top)" stroke="#5b21b6" stroke-width="0.8"/>
+  <g clip-path="url(#top-face)" stroke="#ffffff" stroke-opacity="0.4" stroke-width="0.7" fill="none">
+    <polyline points="804,114 850,100"/>
+    <polyline points="818,122 864,108"/>
+    <polyline points="832,128 878,114"/>
+    <polyline points="800,112 826,126"/>
+    <polyline points="812,108 846,128"/>
+    <polyline points="826,104 862,124"/>
+  </g>
+  <rect x="894" y="100" width="10" height="58" rx="2" fill="url(#field-bar)" stroke="#5b21b6" stroke-width="0.6"/>
+  <text x="834" y="182" text-anchor="middle" class="sans muted">PNG · MPH</text>
 
   <!-- Bottom single-line note -->
   <text x="480" y="222" text-anchor="middle" class="sans muted">One card → one Java interaction. Absent blocks are skipped; missing numbers stop and ask.</text>
